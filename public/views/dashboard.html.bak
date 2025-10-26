@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - YaDa</title>
+    <!-- Bootstrap CSS -->
+    <link href="/vendor/bootstrap/5.3.0/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="/vendor/fontawesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link href="/css/styles.css" rel="stylesheet">
+    <style>
+        .stat-card {
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-card i {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        .stat-card .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        .stat-card .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .recent-activity {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .activity-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+            <h1 class="h2">Panel de Administración</h1>
+            <div class="btn-toolbar mb-2 mb-md-0">
+                <div class="btn-group me-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary">Exportar</button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle">
+                    <i class="fas fa-calendar-alt me-1"></i>
+                    Este mes
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-card bg-primary">
+                    <i class="fas fa-dollar-sign"></i>
+                    <div class="stat-value" id="totalSales">$0</div>
+                    <div class="stat-label">Ventas Totales</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card bg-success">
+                    <i class="fas fa-shopping-cart"></i>
+                    <div class="stat-value" id="totalOrders">0</div>
+                    <div class="stat-label">Órdenes</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card bg-warning">
+                    <i class="fas fa-users"></i>
+                    <div class="stat-value" id="totalCustomers">0</div>
+                    <div class="stat-label">Clientes</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card bg-info">
+                    <i class="fas fa-box"></i>
+                    <div class="stat-value" id="totalProducts">0</div>
+                    <div class="stat-label">Productos</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Ventas Mensuales</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="salesChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Categorías más vendidas</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="categoriesChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity and Top Products -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Actividad Reciente</h5>
+                    </div>
+                    <div class="card-body recent-activity" id="recentActivity">
+                        <!-- Activities will be loaded here -->
+                        <div class="text-center py-4">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Productos más vendidos</h5>
+                        <a href="/views/products.html" class="btn btn-sm btn-outline-primary">Ver todos</a>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="topProductsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Ventas</th>
+                                        <th>Ingresos</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Products will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="/vendor/bootstrap/5.3.0/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Check if user is authenticated
+            const token = sessionStorage.getItem('token');
+            const userData = JSON.parse(sessionStorage.getItem('user') || '{}');
+            
+            if (!token || !userData.id) {
+                window.location.href = '/views/login.html';
+                return;
+            }
+            
+            // Check if user has admin role
+            if (userData.role !== 'admin') {
+                window.location.href = '/views/unauthorized.html';
+                return;
+            }
+
+            // Initialize charts
+            initSalesChart();
+            initCategoriesChart();
+            
+            // Load dashboard data
+            await loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            try {
+                // In a real app, you would fetch this data from your API
+                // For now, we'll use mock data
+                const mockData = {
+                    totalSales: 12540.50,
+                    totalOrders: 248,
+                    totalCustomers: 156,
+                    totalProducts: 89,
+                    salesData: {
+                        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+                        data: [6500, 5900, 8000, 8100, 8600, 9200, 9880, 10200, 9400, 11000, 11800, 12540]
+                    },
+                    categoriesData: {
+                        labels: ['Electrónicos', 'Ropa', 'Alimentos', 'Hogar', 'Oficina'],
+                        data: [35, 25, 20, 15, 5]
+                    },
+                    recentActivities: [
+                        { id: 1, type: 'sale', description: 'Nueva venta #10025 por $1,250.00', time: 'Hace 5 minutos' },
+                        { id: 2, type: 'user', description: 'Nuevo cliente registrado: Juan Pérez', time: 'Hace 1 hora' },
+                        { id: 3, type: 'product', description: 'Stock bajo para el producto: Laptop HP', time: 'Hace 2 horas' },
+                        { id: 4, type: 'order', description: 'Orden #10024 ha sido enviada', time: 'Hace 3 horas' },
+                        { id: 5, type: 'sale', description: 'Nueva venta #10023 por $850.00', time: 'Hace 5 horas' }
+                    ],
+                    topProducts: [
+                        { id: 1, name: 'Laptop HP ProBook', sales: 45, revenue: 45000 },
+                        { id: 2, name: 'Smartphone Samsung S21', sales: 38, revenue: 38000 },
+                        { id: 3, name: 'Auriculares Inalámbricos', sales: 32, revenue: 9600 },
+                        { id: 4, name: 'Teclado Mecánico', sales: 28, revenue: 8400 },
+                        { id: 5, name: 'Mouse Inalámbrico', sales: 25, revenue: 5000 }
+                    ]
+                };
+
+                // Update stats
+                document.getElementById('totalSales').textContent = `$${mockData.totalSales.toLocaleString()}`;
+                document.getElementById('totalOrders').textContent = mockData.totalOrders.toLocaleString();
+                document.getElementById('totalCustomers').textContent = mockData.totalCustomers.toLocaleString();
+                document.getElementById('totalProducts').textContent = mockData.totalProducts.toLocaleString();
+
+                // Update recent activities
+                const activitiesContainer = document.getElementById('recentActivity');
+                activitiesContainer.innerHTML = mockData.recentActivities.map(activity => `
+                    <div class="activity-item">
+                        <div class="d-flex justify-content-between">
+                            <span><i class="fas fa-${getActivityIcon(activity.type)} me-2"></i>${activity.description}</span>
+                            <small class="text-muted">${activity.time}</small>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Update top products
+                const productsTable = document.querySelector('#topProductsTable tbody');
+                productsTable.innerHTML = mockData.topProducts.map(product => `
+                    <tr>
+                        <td>${product.name}</td>
+                        <td>${product.sales}</td>
+                        <td>$${product.revenue.toLocaleString()}</td>
+                    </tr>
+                `).join('');
+
+                // Update charts
+                updateSalesChart(mockData.salesData);
+                updateCategoriesChart(mockData.categoriesData);
+
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                showError('Error al cargar los datos del dashboard');
+            }
+        }
+
+        function getActivityIcon(type) {
+            const icons = {
+                'sale': 'dollar-sign',
+                'user': 'user-plus',
+                'product': 'box',
+                'order': 'shipping-fast'
+            };
+            return icons[type] || 'info-circle';
+        }
+
+        let salesChart, categoriesChart;
+
+        function initSalesChart() {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            salesChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Ventas',
+                        data: [],
+                        borderColor: '#4e73df',
+                        backgroundColor: 'rgba(78, 115, 223, 0.05)',
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#4e73df',
+                        pointBorderColor: '#fff',
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: '#4e73df',
+                        pointHoverBorderColor: '#fff',
+                        pointHitRadius: 10,
+                        pointBorderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'white',
+                            titleColor: '#4e73df',
+                            bodyColor: '#858796',
+                            borderColor: '#dddfeb',
+                            borderWidth: 1,
+                            xPadding: 15,
+                            yPadding: 15,
+                            displayColors: false,
+                            intersect: false,
+                            mode: 'index',
+                            caretPadding: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` $${context.parsed.y.toLocaleString()}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                maxTicksLimit: 7
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                maxTicksLimit: 5,
+                                padding: 10,
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            },
+                            grid: {
+                                color: 'rgb(234, 236, 244)',
+                                zeroLineColor: 'rgb(234, 236, 244)',
+                                drawBorder: false,
+                                borderDash: [2],
+                                zeroLineBorderDash: [2],
+                                drawBorder: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateSalesChart(data) {
+            salesChart.data.labels = data.labels;
+            salesChart.data.datasets[0].data = data.data;
+            salesChart.update();
+        }
+
+        function initCategoriesChart() {
+            const ctx = document.getElementById('categoriesChart').getContext('2d');
+            categoriesChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b'],
+                        hoverBackgroundColor: ['#2e59d9', '#17a673', '#2c9faf', '#dda20a', '#be2617'],
+                        hoverBorderColor: 'rgba(234, 236, 244, 1)',
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'white',
+                            bodyColor: '#858796',
+                            borderColor: '#dddfeb',
+                            borderWidth: 1,
+                            xPadding: 15,
+                            yPadding: 15,
+                            displayColors: false,
+                            caretPadding: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${percentage}% (${value})`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        function updateCategoriesChart(data) {
+            categoriesChart.data.labels = data.labels;
+            categoriesChart.data.datasets[0].data = data.data;
+            categoriesChart.update();
+        }
+    </script>
+</body>
+</html>

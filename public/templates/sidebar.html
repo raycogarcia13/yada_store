@@ -1,0 +1,82 @@
+<!-- Sidebar Template -->
+<div class="sidebar d-flex flex-column p-3">
+    <a href="/views/dashboard.html" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none">
+        <i class="fas fa-store me-2"></i>
+        <span class="fs-4">YaDa POS</span>
+    </a>
+    <hr>
+    <ul class="nav nav-pills flex-column mb-auto">
+        <li class="nav-item">
+            <a href="/views/dashboard.html" class="nav-link text-white" id="dashboard-link">
+                <i class="fas fa-home me-2"></i>
+                Inicio
+            </a>
+        </li>
+        <li>
+            <a href="#tiendaSubmenu" data-bs-toggle="collapse" class="nav-link text-white px-0" id="tienda-link">
+                <i class="fas fa-store me-2"></i>
+                Tienda
+                <i class="fas fa-chevron-down ms-auto"></i>
+            </a>
+            <ul class="collapse nav flex-column ms-4" id="tiendaSubmenu">
+                <li class="nav-item">
+                    <a href="/views/products.html" class="nav-link text-white" id="products-link">
+                        <i class="fas fa-box me-2"></i> Productos
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/views/categories.html" class="nav-link text-white" id="categories-link">
+                        <i class="fas fa-tags me-2"></i> Categorías
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link text-white" id="sales-link">
+                        <i class="fas fa-cash-register me-2"></i> Ventas
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link text-white" id="inventory-link">
+                        <i class="fas fa-boxes me-2"></i> Inventario
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link text-white" id="movements-link">
+                        <i class="fas fa-exchange-alt me-2"></i> Movimientos
+                    </a>
+                </li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="#configSubmenu" data-bs-toggle="collapse" class="nav-link text-white px-0" id="config-link">
+                <i class="fas fa-cog me-2"></i>
+                Configuración
+                <i class="fas fa-chevron-down ms-auto"></i>
+            </a>
+            <ul class="collapse nav flex-column ms-4" id="configSubmenu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link text-white" id="users-link">
+                        <i class="fas fa-users-cog me-2"></i> Usuarios
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link text-white" id="settings-link">
+                        <i class="fas fa-tools me-2"></i> Ajustes
+                    </a>
+                </li>
+            </ul>
+        </li>
+    </ul>
+    <hr>
+    <div class="dropdown">
+        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" id="dropdownUser1" data-bs-toggle="dropdown" aria-expanded="false">
+            <img src="/images/default-avatar.svg" alt="User" width="32" height="32" class="rounded-circle me-2">
+            <strong id="user-name">Administrador</strong>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-dark text-small shadow" aria-labelledby="dropdownUser1">
+            <li><a class="dropdown-item" href="#" id="profile-link">Perfil</a></li>
+            <li><a class="dropdown-item" href="#" id="settings-link">Configuración</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="#" id="logout-link">Cerrar sesión</a></li>
+        </ul>
+    </div>
+</div>
